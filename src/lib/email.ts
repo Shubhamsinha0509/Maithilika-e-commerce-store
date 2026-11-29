@@ -184,5 +184,26 @@ ${button(admin, "Open custom requests")}`,
   };
 }
 
+/** The 6-digit code that signs someone in. Nothing else in it, so it reads well in a notification. */
+export function signInCodeEmail(to: string, code: string): Email {
+  return {
+    to,
+    subject: `${code} is your Maithilika sign-in code`,
+    html: frame(
+      `Your sign-in code is ${code}. It works for 10 minutes.`,
+      `${heading("Your sign-in code")}
+<p style="margin:0;">Type this code on the Maithilika website to sign in.</p>
+<div style="margin:22px 0;padding:16px;text-align:center;background:#F6ECDB;border:1px solid ${GOLD};font-size:34px;letter-spacing:10px;font-weight:bold;color:${MAROON};">${esc(code)}</div>
+<p style="margin:0;font-size:14px;color:${MUTED};">It works for 10 minutes. If you didn&#39;t ask for it, you can ignore this email: nobody can sign in without the code.</p>`,
+    ),
+    text: [
+      `Your Maithilika sign-in code is ${code}`,
+      "",
+      "It works for 10 minutes. If you didn't ask for it, you can ignore this email.",
+    ].join("\n"),
+  };
+}
+
+export const sendSignInCode = (to: string, code: string) => sendEmail(signInCodeEmail(to, code));
 export const sendOrderConfirmation = (o: OrderForEmail) => sendEmail(orderConfirmationEmail(o));
 export const sendCustomRequestAlert = (r: RequestForEmail) => sendEmail(customRequestEmail(r));

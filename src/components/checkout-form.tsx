@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { checkoutPrefill } from "@/app/account/actions";
+import { useState } from "react";
+import type { ProfileInput } from "@/app/account/actions";
 import { confirmPayment, startCheckout } from "@/app/checkout/actions";
 import { useCart } from "@/components/cart";
 import { INDIAN_STATES, type FieldErrors } from "@/lib/checkout";
@@ -32,7 +32,8 @@ function loadRazorpay(): Promise<boolean> {
 
 type Status = "idle" | "placing" | "paying" | "confirming";
 
-export function CheckoutForm({ paymentsEnabled }: { paymentsEnabled: boolean }) {
+/** Only shown to someone signed in; their profile fills in the form. */
+export function CheckoutForm({ paymentsEnabled, customer }: { paymentsEnabled: boolean; customer: ProfileInput & { email: string } }) {
   const router = useRouter();
   const cart = useCart();
   const [status, setStatus] = useState<Status>("idle");
@@ -47,20 +48,6 @@ export function CheckoutForm({ paymentsEnabled }: { paymentsEnabled: boolean }) 
   const busy = status !== "idle";
   // Razorpay's window floats over this page; keep the page still behind it.
   useScrollLock(status === "paying");
-
-  // Signed-in customers get their details filled in. It never overwrites typing.
-  const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    checkoutPrefill()
-      .then((profile) => {
-        if (!profile || !form.current) return;
-        for (const [name, value] of Object.entries(profile)) {
-          const input = form.current.elements.namedItem(name);
-          if (value && (input instanceof HTMLInputElement || input instanceof HTMLSelectElement) && !input.value) input.value = value;
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   if (unconfirmed) {
     return (
@@ -103,7 +90,7 @@ export function CheckoutForm({ paymentsEnabled }: { paymentsEnabled: boolean }) 
       lines: cart.lines.map((l) => ({ id: l.id, option: l.option, qty: l.qty })),
       expectedTotal: total,
       name: field("name"),
-      email: field("email"),
+      email: customer.email,
       phone: field("phone"),
       addressLine1: field("addressLine1"),
       addressLine2: field("addressLine2"),
@@ -113,6 +100,8 @@ export function CheckoutForm({ paymentsEnabled }: { paymentsEnabled: boolean }) 
     }).catch(() => ({ ok: false as const, error: "Something went wrong. Please try again." }));
 
     if (!result.ok) {
+      // Signed out in another tab, or the session ran out: show the sign-in step.
+      if ("signedOut" in result) return router.refresh();
       setStatus("idle");
       setMessage(result.error);
       if ("fieldErrors" in result) setErrors(result.fieldErrors);
@@ -131,7 +120,7 @@ export function CheckoutForm({ paymentsEnabled }: { paymentsEnabled: boolean }) 
       return;
     }
 
-    const email = field("email").trim().toLowerCase();
+    const email = customer.email;
     const { orderNumber, razorpay } = result;
     setStatus("paying");
     new window.Razorpay({
@@ -166,49 +155,48 @@ export function CheckoutForm({ paymentsEnabled }: { paymentsEnabled: boolean }) 
 
   return (
     <div className="checkout-grid">
-      <form ref={form} onSubmit={submit} className="checkout-form" noValidate>
+      <form onSubmit={submit} className="checkout-form" noValidate>
         <fieldset disabled={busy}>
           <legend className="checkout-legend">Contact</legend>
           <label className="field">
             <span>Full name</span>
-            <input name="name" autoComplete="name" required maxLength={100} aria-invalid={!!errors.name} />
+            <input name="name" defaultValue={customer.name} autoComplete="name" required maxLength={100} aria-invalid={!!errors.name} />
             {err("name")}
           </label>
           <div className="field-row">
             <label className="field">
               <span>Mobile number</span>
-              <input name="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required aria-invalid={!!errors.phone} />
+              <input name="phone" defaultValue={customer.phone} type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" required aria-invalid={!!errors.phone} />
               {err("phone")}
             </label>
             <label className="field">
               <span>Email</span>
-              <input name="email" type="email" autoComplete="email" required aria-invalid={!!errors.email} />
-              {err("email")}
+              <input value={customer.email} readOnly aria-readonly="true" className="field-readonly" />
             </label>
           </div>
-          <p className="field-help">The courier may call this number before delivery. Your order confirmation is linked to this email.</p>
+          <p className="field-help">The courier may call this number before delivery. We email your order confirmation to your account email.</p>
         </fieldset>
 
         <fieldset disabled={busy}>
           <legend className="checkout-legend">Delivery address</legend>
           <label className="field">
             <span>House number and street</span>
-            <input name="addressLine1" autoComplete="address-line1" required maxLength={200} aria-invalid={!!errors.addressLine1} />
+            <input name="addressLine1" defaultValue={customer.addressLine1} autoComplete="address-line1" required maxLength={200} aria-invalid={!!errors.addressLine1} />
             {err("addressLine1")}
           </label>
           <label className="field">
             <span>Area or landmark <em>(optional)</em></span>
-            <input name="addressLine2" autoComplete="address-line2" maxLength={200} />
+            <input name="addressLine2" defaultValue={customer.addressLine2} autoComplete="address-line2" maxLength={200} />
           </label>
           <div className="field-row three">
             <label className="field">
               <span>City</span>
-              <input name="city" autoComplete="address-level2" required maxLength={100} aria-invalid={!!errors.city} />
+              <input name="city" defaultValue={customer.city} autoComplete="address-level2" required maxLength={100} aria-invalid={!!errors.city} />
               {err("city")}
             </label>
             <label className="field">
               <span>State</span>
-              <select name="state" autoComplete="address-level1" required defaultValue="" aria-invalid={!!errors.state}>
+              <select name="state" autoComplete="address-level1" required defaultValue={customer.state} aria-invalid={!!errors.state}>
                 <option value="" disabled>Choose…</option>
                 {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
               </select>
@@ -216,7 +204,7 @@ export function CheckoutForm({ paymentsEnabled }: { paymentsEnabled: boolean }) 
             </label>
             <label className="field">
               <span>PIN code</span>
-              <input name="pincode" inputMode="numeric" autoComplete="postal-code" maxLength={6} required aria-invalid={!!errors.pincode} />
+              <input name="pincode" defaultValue={customer.pincode} inputMode="numeric" autoComplete="postal-code" maxLength={6} required aria-invalid={!!errors.pincode} />
               {err("pincode")}
             </label>
           </div>

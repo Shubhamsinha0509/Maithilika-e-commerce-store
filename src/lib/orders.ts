@@ -9,6 +9,15 @@ import { inr, shippingFor } from "@/lib/store";
 import type { z } from "zod";
 import type { checkoutSchema } from "@/lib/checkout";
 
+/** How customers see each status, on the tracking page and their account. */
+export const CUSTOMER_STATUS: Record<string, { label: string; text: string }> = {
+  PENDING_PAYMENT: { label: "Awaiting payment", text: "We haven't received payment for this order yet." },
+  PAID: { label: "Paid", text: "Thank you. Your order is being prepared for dispatch." },
+  SHIPPED: { label: "Shipped", text: "Your order is on its way." },
+  DELIVERED: { label: "Delivered", text: "Your order has been delivered. We hope you love it." },
+  CANCELLED: { label: "Cancelled", text: "This order was cancelled." },
+};
+
 /** What an Order stores in its `items` JSON column. Prices in rupees. */
 export type OrderItem = {
   productId: string;

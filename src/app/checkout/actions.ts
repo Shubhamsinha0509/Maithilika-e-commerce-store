@@ -6,12 +6,20 @@ import { currentCustomer } from "@/lib/customer-auth";
 import { prisma } from "@/lib/prisma";
 import { paymentsEnabled, verifyPaymentSignature } from "@/lib/razorpay";
 
-export type StartCheckoutResult = PlaceOrderResult | { ok: false; error: string; fieldErrors: FieldErrors };
+export type StartCheckoutResult =
+  | PlaceOrderResult
+  | { ok: false; error: string; fieldErrors: FieldErrors }
+  | { ok: false; error: string; signedOut: true };
 
 export async function startCheckout(input: CheckoutInput): Promise<StartCheckoutResult> {
   if (!paymentsEnabled()) return { ok: false, error: "Online payments are not open yet." };
 
-  const parsed = checkoutSchema.safeParse(input);
+  // Buying needs an account. The order goes to the account's email, which
+  // Google or a sign-in code has proved is theirs, whatever the browser sends.
+  const customer = await currentCustomer();
+  if (!customer) return { ok: false, error: "Please sign in to check out. Your bag is saved.", signedOut: true };
+
+  const parsed = checkoutSchema.safeParse({ ...input, email: customer.email });
   if (!parsed.success) {
     const fieldErrors: FieldErrors = {};
     for (const issue of parsed.error.issues) {
@@ -20,15 +28,15 @@ export async function startCheckout(input: CheckoutInput): Promise<StartCheckout
     }
     return { ok: false, error: "Please check the highlighted details.", fieldErrors };
   }
-  // Signed in: remember this address (and the number, if the profile has none)
+  // Remember this address (and the name and number, if the profile has none)
   // for next time. Never let this stop the order.
-  const customer = await currentCustomer().catch(() => null);
-  if (customer) {
-    const { addressLine1, addressLine2, city, state, pincode, phone } = parsed.data;
-    await prisma.customer
-      .update({ where: { id: customer.id }, data: { addressLine1, addressLine2, city, state, pincode, phone: customer.phone ?? phone } })
-      .catch((e) => console.error("Could not save the address to the profile", e));
-  }
+  const { addressLine1, addressLine2, city, state, pincode, phone, name } = parsed.data;
+  await prisma.customer
+    .update({
+      where: { id: customer.id },
+      data: { addressLine1, addressLine2, city, state, pincode, phone: customer.phone ?? phone, name: customer.name || name },
+    })
+    .catch((e) => console.error("Could not save the address to the profile", e));
   return placeOrder(parsed.data);
 }
 

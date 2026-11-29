@@ -18,8 +18,9 @@ export default function Privacy() {
           never your card, UPI or bank details.
         </li>
         <li>
-          <strong>When you sign in:</strong> if you create an account with Google, Google tells us your name and email address. We keep
-          these on your profile, with the mobile number and any delivery address you give us.
+          <strong>When you sign in:</strong> you need an account to buy. If you sign in with Google, Google tells us your name and email
+          address; if you sign in with your email, we send a one-time code to it. We keep your email on your profile, with your name, mobile
+          number and the delivery address you give us, and show you your orders there.
         </li>
         <li>
           <strong>When you ask for a custom order:</strong> what you describe to us, with your name, email and mobile number from your profile.
@@ -39,7 +40,7 @@ export default function Privacy() {
         <li><strong>Razorpay</strong>, our payment partner, to take your payment.</li>
         <li><strong>Our courier partner</strong>: your name, mobile number and address, to deliver your order.</li>
         <li><strong>Google</strong>, if you choose to sign in with it. We never see your Google password.</li>
-        <li><strong>Resend</strong>, our email provider: your email address and order details, to send your order confirmation.</li>
+        <li><strong>Resend</strong>, our email provider: your email address and order details, to send your sign-in codes and order confirmation.</li>
         <li>
           <strong>Our hosting providers</strong> (Vercel for the website and Neon for the database), which store order details for us on
           servers in Singapore.

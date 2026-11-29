@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { CustomOrderForm } from "@/components/custom-order-form";
-import { currentCustomer, signInEnabled } from "@/lib/customer-auth";
+import { currentCustomer, signInMethods } from "@/lib/customer-auth";
 
 export const metadata: Metadata = { title: "Custom order" };
 
@@ -20,7 +20,7 @@ async function Flow({ query }: { query: PageProps<"/custom-order">["searchParams
   return (
     <CustomOrderForm
       customer={customer && { firstName: customer.name.split(/\s+/)[0], phone: customer.phone }}
-      signInEnabled={signInEnabled()}
+      signInMethods={signInMethods()}
       signInFailed={params.signin === "failed"}
     />
   );

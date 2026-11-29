@@ -1,8 +1,9 @@
 // Maithilika — Prisma schema.
 //
-// Deliberately small: four tables. Categories, motif meanings and store
-// settings are constants in code. Customers sign in with Google, but buying
-// stays open to guests; the admin signs in with a password from .env.
+// Deliberately small: five tables. Categories, motif meanings and store
+// settings are constants in code. Customers sign in with Google or with a
+// code sent to their email, and must be signed in to buy; the admin signs in
+// with a password from .env.
 // See docs/plan.md.
 
 generator client {
@@ -117,13 +118,15 @@ model Order {
   @@index([status, createdAt])
 }
 
-/// Created the first time someone signs in with Google. Only custom requests
-/// need it; orders stay guest orders.
+/// Created the first time someone signs in, with Google or an email code.
+/// Both lead to the same account for the same email address. Orders keep
+/// their own copy of the details and are matched to the account by email.
 model Customer {
   id       String  @id @default(cuid())
-  /// Google's permanent id for this person. Their email can change; this can't.
-  googleId String  @unique
-  email    String
+  /// Google's permanent id for this person, once they have used Google.
+  googleId String? @unique
+  /// Lower case. Verified by Google or by a code sent to it.
+  email    String  @unique
   name     String
   /// Google doesn't share this. Asked once, then kept on the profile.
   phone    String?
@@ -165,4 +168,14 @@ model CustomRequest {
 
   @@index([contactedAt, createdAt])
   @@index([customerId, createdAt])
+}
+
+/// A 6-digit sign-in code emailed to someone, kept only as a hash. One per
+/// email at a time; deleted once used. A few wrong tries and it stops working.
+model LoginCode {
+  email     String   @id
+  codeHash  String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
 }

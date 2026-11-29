@@ -1,18 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { findOrder, type OrderItem } from "@/lib/orders";
+import { CUSTOMER_STATUS as STATUS, findOrder, type OrderItem } from "@/lib/orders";
 import { inr, productHref } from "@/lib/store";
 
 export const metadata: Metadata = { title: "Your order" };
-
-const STATUS: Record<string, { label: string; text: string }> = {
-  PENDING_PAYMENT: { label: "Awaiting payment", text: "We haven't received payment for this order yet." },
-  PAID: { label: "Paid", text: "Thank you. Your order is being prepared for dispatch." },
-  SHIPPED: { label: "Shipped", text: "Your order is on its way." },
-  DELIVERED: { label: "Delivered", text: "Your order has been delivered. We hope you love it." },
-  CANCELLED: { label: "Cancelled", text: "This order was cancelled." },
-};
 
 type Query = { n: string; e: string; isNew: boolean };
 

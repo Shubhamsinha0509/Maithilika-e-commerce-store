@@ -51,10 +51,10 @@ export function WishlistButton({ id, variant }: { id: string; variant: "card" | 
 }
 
 /** Header link with the number of saved pieces. */
-export function WishlistLink() {
+export function WishlistLink({ className = "" }: { className?: string }) {
   const { ids } = useWishlist();
   return (
-    <Link href="/wishlist" className="icon-btn" aria-label={ids.length ? `Wishlist, ${ids.length} saved` : "Wishlist"} style={{ position: "relative" }}>
+    <Link href="/wishlist" className={`icon-btn ${className}`} aria-label={ids.length ? `Wishlist, ${ids.length} saved` : "Wishlist"} style={{ position: "relative" }}>
       <HeartIcon filled={false} colour="currentColor" />
       {ids.length > 0 && <span className="bag-count">{ids.length}</span>}
     </Link>

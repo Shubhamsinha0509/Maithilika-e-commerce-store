@@ -53,7 +53,10 @@ const serverSchema = z.object({
         .slice(0, 5),
     ),
 
-  /** Google sign-in. Optional: until all three are set, customers can't sign in. */
+  /**
+   * Customer sign-in, needed to buy. The session secret is required for any
+   * sign-in; Google also needs its two ids, email codes need RESEND_API_KEY.
+   */
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   CUSTOMER_SESSION_SECRET: z.string().optional(),

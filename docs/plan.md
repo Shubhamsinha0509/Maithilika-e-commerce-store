@@ -13,7 +13,10 @@ roadmap) were replaced by this file on 2026-10-31. They are in git history
    Accessories) with filters and sort, product pages. Built from the
    approved design in `Design/`.
 2. **Cart.** Kept in the browser (localStorage). No account needed.
-3. **Checkout.** One page: name, email, phone, address, PIN code. The
+3. **Checkout.** Sign in first (Google, or a code emailed to any address;
+   2026-11-29, at the owner's request). Then one page: name, phone,
+   address, PIN code, filled in from the profile; the order uses the
+   account's email. The
    server recalculates every price from the database. It never trusts the
    browser.
 4. **Pay.** Razorpay (UPI, cards, netbanking). The server creates the
@@ -36,7 +39,7 @@ roadmap) were replaced by this file on 2026-10-31. They are in git history
   owner to refund it from the Razorpay dashboard. This is rare for a small
   shop, and much simpler than a reservation system.
 
-## Database: 4 tables
+## Database: 5 tables
 
 `prisma/schema.prisma`
 
@@ -45,7 +48,10 @@ roadmap) were replaced by this file on 2026-10-31. They are in git history
 - **Order:** customer details, address, a snapshot of the items and
   prices, total, status (`PENDING_PAYMENT → PAID → SHIPPED → DELIVERED`, or
   `CANCELLED`), Razorpay IDs, tracking link.
-- **Customer:** a Google account's name, email and mobile number.
+- **Customer:** name, email (unique), mobile, delivery address, and the
+  Google id if they have used Google.
+- **LoginCode:** the current 6-digit email sign-in code for an address,
+  hashed, with a try count. Deleted once used.
 - **CustomRequest:** a custom order request: type, fabric, description, name,
   phone, who sent it, and when the owner contacted them.
 
@@ -80,13 +86,17 @@ threshold) are constants in code, not tables.
   and any extra inboxes in the Vercel setting `ALERT_EMAILS` (comma-separated,
   e.g. the owner's personal Gmail; kept out of the code because the repo is
   public).
-- Customer accounts (2026-11-07, at the owner's request): Google sign-in with
-  a profile at `/account` (name, email, mobile, and an optional delivery
-  address that checkout fills in; an address typed at checkout is saved back). Required only for custom
-  orders; buying stays open to guests, and checkout fills in the details of
-  anyone signed in. Orders aren't linked to accounts yet, so there's no order
-  history. Off until the three Google variables are set; until then
-  `/custom-order` can't take requests.
+- Customer accounts (2026-11-07, at the owner's request; sign-in required to
+  buy since 2026-11-29): sign in with Google, or with a 6-digit code emailed
+  through Resend (works in Instagram's in-app browser, where Google sign-in
+  doesn't). Both lead to one account per email. The profile at `/account`
+  shows name, mobile, email and delivery address with an Edit button, then
+  "My orders" (orders with that email, except unpaid ones) and custom
+  orders. Checkout fills in the profile; an address typed there is saved
+  back. Sessions need `CUSTOMER_SESSION_SECRET`; Google needs its two
+  variables, email codes need `RESEND_API_KEY`. Codes last 10 minutes,
+  allow 5 tries, and one is sent per address per minute. Resend's free plan
+  sends 100 emails a day, which codes and confirmations share.
 - Emails (2026-11-07, through Resend, from `orders@maithilika.com`): the
   customer gets one confirmation with a "Track your order" link when an order
   is first paid; the shop gets one alert for each custom request. No email
@@ -206,7 +216,6 @@ existing `MX`/`TXT` records, or the GoDaddy business email stops working.
 
 ## Later (not needed to launch)
 
-- Order history and saved addresses on the customer's account
 - A "shipped" email with the tracking link, and a "new order" email to the owner
 - Cash on Delivery
 - Automatic Shiprocket integration and PIN-code serviceability check

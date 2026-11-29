@@ -2743,6 +2743,67 @@ body:has(.hero-photo:not([style*="none"])) .site-header:has(.mega) .header-bar {
 .google-btn:hover {
   border-color: var(--brand);
 }
+/* Sign-in: Google, or a code sent to any email. One narrow column, centred. */
+.signin {
+  width: min(100%, 360px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  text-align: left;
+}
+.signin .google-btn {
+  justify-content: center;
+  border-radius: 999px;
+}
+.signin-email {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.signin-go {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16.5px;
+}
+.signin-or {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.signin-or::before,
+.signin-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line-2);
+}
+.signin-sent {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.signin-code input {
+  text-align: center;
+  font-size: 26px;
+  letter-spacing: 10px;
+  font-weight: 600;
+}
+.signin-links {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.signin .custom-note {
+  text-align: center;
+}
 /* Account: same cards as checkout, and a clear confirmation with a next step. */
 .account-form fieldset {
   padding: clamp(18px, 3vw, 26px);
@@ -3085,4 +3146,105 @@ body:has(.hero-photo:not([style*="none"])) .site-header:has(.mega) .header-bar {
   flex-wrap: wrap;
   align-items: center;
   max-width: 900px;
+}
+
+/* Account: profile summary, orders. */
+.account-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.profile-card {
+  padding: clamp(18px, 3vw, 26px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.profile-rows {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+.profile-rows div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.profile-rows dt {
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--muted);
+}
+.profile-rows dd {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.profile-rows em {
+  font-style: normal;
+  color: var(--muted);
+}
+.profile-edit {
+  align-self: flex-start;
+}
+@media (max-width: 560px) {
+  .profile-rows {
+    grid-template-columns: 1fr;
+  }
+}
+.account-order {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+.account-order:hover {
+  border-color: var(--gold);
+}
+.account-order-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.account-status {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--sand);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.account-status.status-paid,
+.account-status.status-shipped {
+  background: #f4e6c6;
+  color: #6b4a12;
+}
+.account-status.status-delivered {
+  background: #e9f1e4;
+  color: #2f4a26;
+}
+.checkout-signin {
+  padding-block: clamp(8px, 3vw, 32px);
 }

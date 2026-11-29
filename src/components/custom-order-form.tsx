@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { sendCustomOrder } from "@/app/custom-order/actions";
-import { GoogleButton } from "@/components/google-button";
+import { SignIn } from "@/components/sign-in";
 import { CUSTOM_ORDER_TYPES, SAREE_FABRICS } from "@/lib/custom-order";
 import { createLocalStore } from "@/lib/local-store";
 
@@ -31,11 +31,11 @@ const IDEA_STARTERS: Record<OrderType, string[]> = {
 
 type Props = {
   customer: { firstName: string; phone: string | null } | null;
-  signInEnabled: boolean;
+  signInMethods: { google: boolean; email: boolean };
   signInFailed: boolean;
 };
 
-export function CustomOrderForm({ customer, signInEnabled, signInFailed }: Props) {
+export function CustomOrderForm({ customer, signInMethods, signInFailed }: Props) {
   const router = useRouter();
   const stored = useSyncExternalStore(draftStore.subscribe, draftStore.read, draftStore.serverSnapshot);
   const draft = stored[0] ?? EMPTY_DRAFT;
@@ -43,6 +43,8 @@ export function CustomOrderForm({ customer, signInEnabled, signInFailed }: Props
 
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  // A name typed in the last step, for the thank-you before the page reloads.
+  const [givenName, setGivenName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const { type, fabric, idea = "", ideaDone } = draft;
@@ -69,11 +71,11 @@ export function CustomOrderForm({ customer, signInEnabled, signInFailed }: Props
     heading.current?.focus();
   }, [step]);
 
-  const send = async (phone?: string) => {
+  const send = async (phone?: string, name?: string) => {
     if (!type) return;
     setSending(true);
     setError(null);
-    const result = await sendCustomOrder({ type, fabric: fabric ?? null, description: idea }, phone).catch(() => ({
+    const result = await sendCustomOrder({ type, fabric: fabric ?? null, description: idea }, phone, name).catch(() => ({
       ok: false as const,
       error: "That didn't go through. Please check your connection and try again.",
       field: undefined,
@@ -81,6 +83,7 @@ export function CustomOrderForm({ customer, signInEnabled, signInFailed }: Props
     }));
     setSending(false);
     if (result.ok) {
+      setGivenName(name?.trim().split(/\s+/)[0] ?? "");
       setSent(true);
       draftStore.write(() => []);
       return;
@@ -98,7 +101,7 @@ export function CustomOrderForm({ customer, signInEnabled, signInFailed }: Props
     setError(null);
     update({ ideaDone: true });
     // Someone we already know needs no more steps.
-    if (customer?.phone) void send();
+    if (customer?.phone && customer.firstName) void send();
   };
 
   const addStarter = (word: string) => {
@@ -111,7 +114,10 @@ export function CustomOrderForm({ customer, signInEnabled, signInFailed }: Props
     return (
       <div role="status" className="custom-step custom-thanks">
         <div className="dot-band" aria-hidden="true" />
-        <h1 ref={heading} tabIndex={-1} className="section-title">Thank you{customer ? `, ${customer.firstName}` : ""}</h1>
+        <h1 ref={heading} tabIndex={-1} className="section-title">{(() => {
+          const first = customer?.firstName || givenName;
+          return first ? `Thank you, ${first}` : "Thank you";
+        })()}</h1>
         <p className="lede">We will get in contact within 1-2 hr.</p>
         <Link href="/" className="btn btn-primary">Back to the shop</Link>
       </div>
@@ -197,13 +203,8 @@ export function CustomOrderForm({ customer, signInEnabled, signInFailed }: Props
         <>
           <h1 ref={heading} tabIndex={-1} className="custom-question">Almost there. Who should we reply to?</h1>
           <p className="custom-sub">Sign in once, and we&apos;ll keep your idea safe while you do.</p>
-          {signInFailed && <p role="alert" className="custom-note">That sign-in didn&apos;t work. Please try again.</p>}
           {error && <p role="alert" className="custom-note">{error}</p>}
-          {signInEnabled ? (
-            <GoogleButton next="/custom-order" />
-          ) : (
-            <p className="custom-sub">Sign-in opens soon. Until then, write to us at <a href="mailto:support@maithilika.com">support@maithilika.com</a>.</p>
-          )}
+          <SignIn next="/custom-order" methods={signInMethods} failed={signInFailed} />
         </>
       )}
 
@@ -221,20 +222,38 @@ export function CustomOrderForm({ customer, signInEnabled, signInFailed }: Props
   );
 }
 
+/** Someone who signed in with an email code has no name yet: ask for it here, once, with the number. */
 function SendStep({ firstName, phone, sending, error, heading, onSend }: {
   firstName: string;
   phone: string | null;
   sending: boolean;
   error: string | null;
   heading: React.RefObject<HTMLHeadingElement | null>;
-  onSend: (phone?: string) => void;
+  onSend: (phone?: string, name?: string) => void;
 }) {
   const [number, setNumber] = useState("");
+  const [name, setName] = useState("");
+  const question = !firstName
+    ? phone
+      ? "Thanks. What's your name?"
+      : "Thanks. What's your name, and what number should we call you on?"
+    : phone
+      ? `Ready to send this, ${firstName}?`
+      : `Thanks, ${firstName}. What number should we call you on?`;
   return (
-    <form onSubmit={(e) => { e.preventDefault(); onSend(phone ? undefined : number); }} className="custom-send">
-      <h1 ref={heading} tabIndex={-1} className="custom-question">
-        {phone ? `Ready to send this, ${firstName}?` : `Thanks, ${firstName}. What number should we call you on?`}
-      </h1>
+    <form onSubmit={(e) => { e.preventDefault(); onSend(phone ? undefined : number, firstName ? undefined : name); }} className="custom-send">
+      <h1 ref={heading} tabIndex={-1} className="custom-question">{question}</h1>
+      {!firstName && (
+        <input
+          className="custom-phone"
+          autoComplete="name"
+          aria-label="Your name"
+          placeholder="Your name"
+          maxLength={100}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      )}
       {phone ? (
         <p className="custom-sub">We&apos;ll call you on {phone}. <Link href="/account">Change number</Link></p>
       ) : (

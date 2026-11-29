@@ -16,7 +16,7 @@ export type ProfileInput = {
   pincode: string;
 };
 
-export type SaveProfileResult = { ok: true } | { ok: false; error: string; fieldErrors?: FieldErrors };
+export type SaveProfileResult = { ok: true; saved: ProfileInput } | { ok: false; error: string; fieldErrors?: FieldErrors };
 
 const contact = z.object({
   name: z.string().trim().min(2, "Please enter your name").max(100),
@@ -46,7 +46,7 @@ export async function saveProfile(input: ProfileInput): Promise<SaveProfileResul
     return { ok: false, error: "Please check the highlighted details.", fieldErrors };
   }
 
-  await prisma.customer.update({
+  const c = await prisma.customer.update({
     where: { id: customer.id },
     data: {
       ...details.data,
@@ -55,27 +55,21 @@ export async function saveProfile(input: ProfileInput): Promise<SaveProfileResul
         : { addressLine1: null, addressLine2: null, city: null, state: null, pincode: null }),
     },
   });
-  return { ok: true };
+  return {
+    ok: true,
+    saved: {
+      name: c.name,
+      phone: c.phone ?? "",
+      addressLine1: c.addressLine1 ?? "",
+      addressLine2: c.addressLine2 ?? "",
+      city: c.city ?? "",
+      state: c.state ?? "",
+      pincode: c.pincode ?? "",
+    },
+  };
 }
 
 export async function signOut() {
   await endCustomerSession();
   redirect("/account");
-}
-
-/** What checkout can fill in for someone signed in. Null for a guest. */
-export async function checkoutPrefill() {
-  const c = await currentCustomer();
-  return (
-    c && {
-      name: c.name,
-      email: c.email,
-      phone: c.phone,
-      addressLine1: c.addressLine1,
-      addressLine2: c.addressLine2,
-      city: c.city,
-      state: c.state,
-      pincode: c.pincode,
-    }
-  );
 }

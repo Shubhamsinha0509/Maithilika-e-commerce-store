@@ -105,10 +105,11 @@ export function SiteHeader({ featured, paymentsEnabled }: Props) {
             >
               <SearchIcon />
             </button>
-            <Link href="/account" className="icon-btn desktop-only" aria-label="My account">
+            <Link href="/account" className="icon-btn" aria-label="My account">
               <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" strokeWidth="1.7" /><path d="M4.5 21 a7.5 7.5 0 0 1 15 0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /></svg>
             </Link>
-            <WishlistLink />
+            {/* Phones have room for three icons: the wishlist is in the menu there. */}
+            <WishlistLink className="desktop-only" />
             <button className="icon-btn" onClick={() => { cart.open(); setMenu(null); }} aria-label={cart.count ? `Bag, ${cart.count} items` : "Bag"} style={{ position: "relative" }}>
               <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 8 H19.5 L18.5 21 H5.5 Z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /><path d="M8.5 10 V7 a3.5 3.5 0 0 1 7 0 V10" fill="none" stroke="currentColor" strokeWidth="1.7" /></svg>
               {cart.count > 0 && <span className="bag-count">{cart.count}</span>}
@@ -198,6 +199,7 @@ export function SiteHeader({ featured, paymentsEnabled }: Props) {
                 );
               })}
               <Link href="/account" className="drawer-link">My account</Link>
+              <Link href="/wishlist" className="drawer-link">Wishlist</Link>
             </div>
             <span style={{ marginTop: "auto", padding: 18, fontSize: 13.5, color: "var(--muted)", textAlign: "center" }}>
               Every piece painted by hand, never printed

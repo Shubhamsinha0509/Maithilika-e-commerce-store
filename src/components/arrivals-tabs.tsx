@@ -13,7 +13,7 @@ export function ArrivalsTabs({ products }: { products: Product[] }) {
   return (
     <>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-reveal-group>
           <span className="eyebrow">New arrivals</span>
           <h2 id="new-title" className="section-title">Fresh off the artists’ tables</h2>
         </div>

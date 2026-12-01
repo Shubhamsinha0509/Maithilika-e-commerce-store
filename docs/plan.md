@@ -109,6 +109,10 @@ threshold) are constants in code, not tables.
   price and "Explore Product" (no quick add; badges state availability, not
   "Bestseller"). Product photos open full screen to zoom; nothing zooms on
   hover.
+- Home text animation (2026-12-02, at the owner's request): the hero title
+  rises in word by word with a gold brush stroke under "story"; section
+  headings rise in as they scroll into view. Off for anyone who has reduced
+  motion turned on; nothing already on screen is hidden first.
 - Emails (2026-11-07, through Resend, from `orders@maithilika.com`): the
   customer gets one confirmation with a "Track your order" link when an order
   is first paid; the shop gets one alert for each custom request. No email

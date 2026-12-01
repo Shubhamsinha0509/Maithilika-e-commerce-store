@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Fragment } from "react";
 import { ArrivalsTabs } from "@/components/arrivals-tabs";
+import { RevealOnScroll } from "@/components/reveal-on-scroll";
 import { getProducts } from "@/lib/catalog";
 import { inr, MOTIFS, SECTIONS, sectionHref, SHIPPING, type SectionKey } from "@/lib/store";
 
@@ -21,6 +23,23 @@ const STEPS = [
   { num: "४", title: "Border", img: "/images/home/step-border.jpg", text: "A double-line border, often filled with dots, petals or a repeating pattern, closes the painting." },
 ];
 
+/** Each word in its own clipped box, so it can rise into view after the one before. */
+function AnimatedWords({ text, start }: { text: string; start: number }) {
+  const words = text.split(" ");
+  return (
+    <>
+      {words.map((w, i) => (
+        <Fragment key={i}>
+          {i > 0 && " "}
+          <span className="hero-word">
+            <span style={{ animationDelay: `${0.25 + (start + i) * 0.09}s` }}>{w}</span>
+          </span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 export default async function HomePage() {
   const products = await getProducts();
   const arrivals = products.filter((p) => ARRIVAL_IDS.includes(p.id));
@@ -39,15 +58,29 @@ export default async function HomePage() {
           />
         </div>
         <div className="wrap hero-copy">
-          <span className="eyebrow" style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <span style={{ width: 28, height: 1.5, background: "currentColor", flex: "none" }} />
-            Hand-painted Mithila art · मिथिला चित्रकला
+          <span className="eyebrow hero-eyebrow" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span className="hero-eyebrow-line" style={{ width: 28, height: 1.5, background: "currentColor", flex: "none" }} />
+            <span className="hero-eyebrow-text">Hand-painted Mithila art · मिथिला चित्रकला</span>
           </span>
-          <h1 className="display hero-title">Painted by hand. <span className="hero-title-accent">Worn like a story.</span></h1>
-          <p className="lede hero-lede">
+          {/* Words rise in one by one; screen readers get the plain sentence. */}
+          <h1 className="display hero-title" aria-label="Painted by hand. Worn like a story.">
+            <span aria-hidden="true">
+              <AnimatedWords text="Painted by hand." start={0} />
+              <span className="hero-title-accent">
+                <AnimatedWords text="Worn like a" start={3} />{" "}
+                <span className="hero-word-stroke">
+                  <AnimatedWords text="story." start={6} />
+                  <svg className="hero-stroke" viewBox="0 0 220 24" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M4 15 C 44 7, 98 6, 140 11 S 200 17, 216 9" />
+                  </svg>
+                </span>
+              </span>
+            </span>
+          </h1>
+          <p className="lede hero-lede hero-fade" style={{ animationDelay: "1.05s" }}>
             Every saree, cushion and canvas is painted line by line by a Mithila artist. Each piece carries the meaning of its motif.
           </p>
-          <div className="hero-actions" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 6 }}>
+          <div className="hero-actions hero-fade" style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 6, animationDelay: "1.25s" }}>
             <Link href="/clothing" className="btn btn-primary">Shop clothing <span className="btn-arrow" aria-hidden="true">→</span></Link>
             <Link href="/custom-order" className="btn btn-outline">Custom order</Link>
           </div>
@@ -94,7 +127,7 @@ export default async function HomePage() {
       </section>
 
       <section aria-labelledby="category-title" className="wrap category-section">
-        <h2 id="category-title" className="section-title title-ruled">Shop by Category</h2>
+        <h2 id="category-title" className="section-title title-ruled" data-reveal>Shop by Category</h2>
         <div className="category-grid">
           {CATEGORY_CARDS.map((c) => {
             const s = SECTIONS.find((x) => x.key === c.key)!;
@@ -124,7 +157,7 @@ export default async function HomePage() {
       <section id="motifs" aria-labelledby="motif-title" className="ornate" style={{ marginTop: "clamp(56px, 8vw, 104px)", background: "var(--grain), var(--sand)", scrollMarginTop: 20 }}>
         <div className="dot-band" />
         <div className="wrap" style={{ paddingBlock: "clamp(48px, 6vw, 80px)", display: "flex", flexDirection: "column", gap: 36 }}>
-          <div className="centered-head">
+          <div className="centered-head" data-reveal-group>
             <span className="eyebrow">Shop by motif</span>
             <h2 id="motif-title" className="section-title">Every motif carries a meaning</h2>
             <p className="lede" style={{ maxWidth: "56ch" }}>
@@ -159,21 +192,21 @@ export default async function HomePage() {
       <section id="story" aria-labelledby="story-title" className="on-dark ornate" style={{ color: "var(--ivory)", scrollMarginTop: 20 }}>
         <div className="dot-band" />
         <div className="wrap" style={{ paddingBlock: "clamp(56px, 7vw, 96px)", display: "flex", flexDirection: "column", gap: 40 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 640 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 640 }} data-reveal-group>
             <span className="eyebrow">Our story</span>
             <h2 id="story-title" className="section-title">How a piece is painted</h2>
             <p className="lede" style={{ marginTop: 6 }}>
               Mithila painting began on the walls and floors of homes in the Mithila region of Bihar and Nepal. Our artists use the same four steps on silk, cotton and paper.
             </p>
           </div>
-          <ol className="steps">
+          <ol className="steps" data-reveal-group>
             {STEPS.map((s) => (
               <li key={s.title} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                 <div style={{ border: "1.5px solid var(--gold)", padding: 6 }}>
                   <Image src={s.img} alt={`${s.title} step`} width={384} height={300} sizes="(max-width: 760px) 90vw, 320px" style={{ display: "block", width: "100%", height: "auto", aspectRatio: "4 / 3", objectFit: "cover" }} />
                 </div>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 12, borderBottom: "1px solid var(--brand-line)", paddingBottom: 10 }}>
-                  <span className="display" style={{ fontSize: 34, lineHeight: 1, color: "var(--gold-light)" }}>{s.num}</span>
+                  <span className="display step-num" style={{ fontSize: 34, lineHeight: 1, color: "var(--gold-light)" }}>{s.num}</span>
                   <h3 className="display" style={{ margin: 0, fontSize: 26 }}>{s.title}</h3>
                 </div>
                 <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.6, color: "var(--on-dark)" }}>{s.text}</p>
@@ -182,6 +215,7 @@ export default async function HomePage() {
           </ol>
         </div>
       </section>
+      <RevealOnScroll />
     </>
   );
 }

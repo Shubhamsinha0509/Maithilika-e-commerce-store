@@ -4,12 +4,11 @@ import { ArrivalsTabs } from "@/components/arrivals-tabs";
 import { getProducts } from "@/lib/catalog";
 import { inr, MOTIFS, SECTIONS, sectionHref, SHIPPING, type SectionKey } from "@/lib/store";
 
-const ARRIVAL_IDS = ["saree-7", "saree-3", "dupatta-1", "painting-3", "kurta-2", "cushion-2", "painting-17", "tote-1"];
+const ARRIVAL_IDS = ["purple-radha-krishna-saree", "lilac-maiden-medallion-saree", "dupatta-1", "painting-3", "kurta-2", "cushion-2", "painting-17", "tote-1"];
 
-// One photo per category. Crops show the subject: the saree photo has detail
-// shots on its right, so only its main picture (the left 60%) is shown.
+// One photo per category, cropped to show the subject.
 const CATEGORY_CARDS: { key: SectionKey; src: string; width: number; height: number; cropWidth: string; left: string; position: string }[] = [
-  { key: "clothing", src: "/images/sarees/saree-3.jpg", width: 1145, height: 1374, cropWidth: "166%", left: "0", position: "0 6%" },
+  { key: "clothing", src: "/images/sarees/purple-radha-krishna-saree/1.jpg", width: 1080, height: 1440, cropWidth: "100%", left: "0", position: "50% 30%" },
   { key: "homedecor", src: "/images/home/arrival-cushion.jpg", width: 356, height: 475, cropWidth: "100%", left: "0", position: "50% 50%" },
   { key: "paintings", src: "/images/home/arrival-peacock.jpg", width: 356, height: 475, cropWidth: "100%", left: "0", position: "50% 50%" },
   { key: "accessories", src: "/images/accessories/earrings-1.jpg", width: 1254, height: 1254, cropWidth: "100%", left: "0", position: "35% 50%" },

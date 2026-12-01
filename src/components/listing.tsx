@@ -70,6 +70,11 @@ function optionsFor(products: Product[], g: GroupKey, section: SectionKey) {
   return [...new Set(products.map((p) => valueOf(p, g, section)).filter((v): v is string => !!v))];
 }
 
+/** Tiles that keep a chosen photo instead of showing the first product in them. */
+const SUB_TILE_PHOTOS: Record<string, { image: string; crop: { width: string; position: string } }> = {
+  Sarees: { image: "/images/sarees/saree-1.jpg", crop: { width: "160.8%", position: "0 3%" } },
+};
+
 export function Listing(props: { section: SectionKey; products: Product[] }) {
   const params = useSearchParams();
   // Re-mount when the menu links to another ?sub= on this same page.
@@ -122,8 +127,10 @@ function ListingInner({ section, products, initialSub, initialMotif }: { section
       <section aria-label="Sub-categories" className="wrap" style={{ paddingBlock: "28px 8px" }}>
         <div className="sub-tiles">
           {cfg.subs.map((s) => {
-            const p = products.find((x) => x.sub === s);
-            const crop = p ? tileCrop(p) : null;
+            const fixed = SUB_TILE_PHOTOS[s];
+            const found = products.find((x) => x.sub === s);
+            const p = fixed ? { image: fixed.image } : found;
+            const crop = fixed ? fixed.crop : found ? tileCrop(found) : null;
             const on = sub === s;
             return (
               <button key={s} aria-pressed={on} className={on ? "sub-tile is-on" : "sub-tile"} onClick={() => { setSub(on ? null : s); setCount(12); }}>

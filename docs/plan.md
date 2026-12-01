@@ -43,7 +43,8 @@ roadmap) were replaced by this file on 2026-10-31. They are in git history
 
 `prisma/schema.prisma`
 
-- **Product:** everything the storefront shows, plus `sold`,
+- **Product:** everything the storefront shows (real products list their
+  photos in `images`), plus `sold`,
   `madeToOrder` and `hidden`.
 - **Order:** customer details, address, a snapshot of the items and
   prices, total, status (`PENDING_PAYMENT → PAID → SHIPPED → DELIVERED`, or
@@ -97,6 +98,17 @@ threshold) are constants in code, not tables.
   variables, email codes need `RESEND_API_KEY`. Codes last 10 minutes,
   allow 5 tries, and one is sent per address per minute. Resend's free plan
   sends 100 emails a day, which codes and confirmations share.
+- Real sarees (2026-12-02, at the owner's request): 10 real sarees with the
+  owner's photos, edited so no model's face shows (cropped below the chin,
+  colour-corrected, studio backdrop for full looks, real setting for close-ups;
+  originals in the git-ignored `SareeImages/`). Added by
+  `scripts/add-real-sarees.mjs` hidden at 0 rupees: the owner sets each price
+  in /admin/products and unticks Hidden. One of each, blouse piece included;
+  fabric still to come. The 7 AI-made sarees are hidden. Product cards follow
+  the owner's reference: framed cream panel, arched photo, motif heading,
+  price and "Explore Product" (no quick add; badges state availability, not
+  "Bestseller"). Product photos open full screen to zoom; nothing zooms on
+  hover.
 - Emails (2026-11-07, through Resend, from `orders@maithilika.com`): the
   customer gets one confirmation with a "Track your order" link when an order
   is first paid; the shop gets one alert for each custom request. No email

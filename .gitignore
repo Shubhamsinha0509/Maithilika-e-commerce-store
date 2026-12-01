@@ -45,3 +45,6 @@ next-env.d.ts
 *.stackdump
 
 /src/generated/prisma
+
+# Original product photos from the owner (unedited, show the models' faces). Only the edited copies in public/images go into the repo.
+/SareeImages/

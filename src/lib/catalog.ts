@@ -36,6 +36,7 @@ export async function getProducts(): Promise<Product[]> {
     optionLabel: r.optionLabel,
     options: r.options,
     image: r.image,
+    images: r.images,
     layout: (r.imageLayout ?? { iw: 1, ih: 1, ar: 1 }) as ImageLayout,
     artistName: r.artistName,
     artistVillage: r.artistVillage,

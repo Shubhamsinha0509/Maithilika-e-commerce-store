@@ -69,7 +69,8 @@ export function detailTabs(p: Product): DetailTab[] {
     ];
   }
   return [
-    { title: "Details", rows: rows([{ k: "Fabric", v: p.fabric }, { k: "Painting", v: painting }, { k: "Colour", v: ground }, { k: "Blouse piece", v: "Included, unstitched" }, { k: "Fit", v: "Free size" }, { k: "Each piece", v: VARIES }]) },
+    // The owner confirmed real sarees come with a blouse piece; whether it is stitched isn't known yet.
+    { title: "Details", rows: rows([{ k: "Fabric", v: p.fabric }, { k: "Painting", v: painting }, { k: "Colour", v: ground }, { k: "Blouse piece", v: p.images.length ? "Included" : "Included, unstitched" }, { k: "Fit", v: "Free size" }, { k: "Each piece", v: VARIES }]) },
     { title: "Care", rows: CARE_TEXTILE },
   ];
 }

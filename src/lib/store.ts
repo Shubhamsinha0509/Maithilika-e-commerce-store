@@ -36,6 +36,8 @@ export type Product = {
   optionLabel: string | null;
   options: string[];
   image: string;
+  /** Real photos, first one on the card. Empty for collage products, which use `layout` crops. */
+  images: string[];
   layout: ImageLayout;
   artistName: string | null;
   artistVillage: string | null;
@@ -67,7 +69,7 @@ export const SECTIONS: Section[] = [
     subs: ["Sarees", "Dupattas", "Kurtas & Kurtis", "Stoles"],
     intro: "Sarees, dupattas, kurtas and stoles painted by hand on silk and cotton. Every piece names the artist who painted it.",
     photo: "/images/home/arrival-kurta.jpg",
-    featured: ["saree-7", "saree-3", "saree-2"],
+    featured: ["purple-radha-krishna-saree", "lilac-maiden-medallion-saree", "green-maiden-mandala-saree"],
   },
   {
     key: "homedecor",
@@ -131,6 +133,14 @@ export const COLOUR_SWATCHES: Record<string, string> = {
   Rust: "#A8532A",
   Grey: "#B9B7B2",
   Black: "#1A1410",
+  Lilac: "#C9A6D6",
+  Coral: "#E8806A",
+  Orange: "#E9783A",
+  Magenta: "#B0247E",
+  Purple: "#7A2A9A",
+  Green: "#3F7A3A",
+  "Parrot green": "#7BC94A",
+  Mint: "#A9DCC2",
 };
 
 export const SITE_URL = "https://www.maithilika.com";
@@ -171,8 +181,8 @@ export function circleCrop(p: Pick<Product, "section" | "layout">) {
 
 export const availabilityLabel = (p: Pick<Product, "madeToOrder">) => (p.madeToOrder ? "Made to order" : "Ready to ship");
 
-/** Second line on product cards, as in Design/Listing.dc.html. */
+/** Second line on product cards: what it is painted on, and the art form. */
 export function cardMeta(p: Product) {
-  if (p.section === "paintings") return [p.medium, p.style, p.frame].filter(Boolean).join(" · ");
-  return [p.fabric, p.style].filter(Boolean).join(" · ");
+  if (p.section === "paintings") return [p.medium, p.frame].filter(Boolean).join(" • ") || "Madhubani art";
+  return [p.fabric ?? "Hand-painted", "Madhubani art"].join(" • ");
 }

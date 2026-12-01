@@ -1425,6 +1425,25 @@ body:has(.hero-photo:not([style*="none"])) .site-header:has(.mega) .header-bar {
   aspect-ratio: 3 / 4;
   background: var(--sand-2);
 }
+/* Real photos fill the 3:4 frame; a second angle fades in on hover. */
+.card-img {
+  object-fit: cover;
+  object-position: 50% 0;
+  transition: opacity 0.35s ease;
+}
+.card-img-alt {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .card-photo.has-alt:hover .card-img-alt {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-img {
+    transition: none;
+  }
+}
 .card-inset {
   position: absolute;
   inset: 7px;
@@ -3247,4 +3266,329 @@ body:has(.hero-photo:not([style*="none"])) .site-header:has(.mega) .header-bar {
 }
 .checkout-signin {
   padding-block: clamp(8px, 3vw, 32px);
+}
+
+/* Real product photos: hover zoom, full-screen button, thumbnails. */
+.zoom-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  background: var(--sand-2);
+  cursor: pointer;
+}
+.thumb-photo {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+}
+.gallery-expand {
+  position: absolute;
+  right: 18px;
+  top: 18px;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(196, 162, 101, 0.7);
+  border-radius: 50%;
+  background: rgba(255, 252, 246, 0.92);
+  color: var(--brand);
+  cursor: pointer;
+}
+
+/* Full-screen photo viewer. */
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: #f7f1e8;
+}
+.viewer-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.viewer-close {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.viewer-close:hover {
+  background: rgba(110, 20, 35, 0.08);
+}
+.viewer-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+}
+.viewer-stage img {
+  transition: transform 0.2s ease;
+}
+.viewer-stage.is-zoomed {
+  cursor: grab;
+}
+.viewer-stage.is-zoomed img {
+  transform: scale(2.5);
+  transition: none;
+}
+.viewer-hint {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.viewer-arrow {
+  z-index: 1;
+}
+
+/* ── Catalogue card (framed panel, arched photo) ───────────────────────── */
+.product-grid,
+.listing-body .product-grid {
+  grid-template-columns: repeat(auto-fill, minmax(max(160px, calc((100% - 56px) / 3)), 1fr));
+  gap: 28px;
+}
+@media (max-width: 759px) {
+  .product-grid,
+  .listing-body .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 12px;
+  }
+}
+.pcard {
+  position: relative;
+  gap: 0;
+  padding: 14px 14px 16px;
+  background: #fbf4e8;
+  border: 1px solid rgba(196, 162, 101, 0.75);
+  box-shadow: inset 0 0 0 4px #fbf4e8, inset 0 0 0 5px rgba(196, 162, 101, 0.35), 0 10px 24px -20px rgba(42, 26, 19, 0.5);
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+@media (hover: hover) {
+  .pcard:hover {
+    box-shadow: inset 0 0 0 4px #fbf4e8, inset 0 0 0 5px rgba(196, 162, 101, 0.5), 0 18px 34px -22px rgba(42, 26, 19, 0.55);
+  }
+}
+.pcard-corner {
+  position: absolute;
+  color: var(--gold);
+  pointer-events: none;
+  z-index: 1;
+}
+.pcard-corner.is-tl {
+  left: 3px;
+  top: 3px;
+}
+.pcard-corner.is-tr {
+  right: 3px;
+  top: 3px;
+  transform: scaleX(-1);
+}
+.pcard-corner.is-bl {
+  left: 3px;
+  bottom: 3px;
+  transform: scaleY(-1);
+}
+.pcard-corner.is-br {
+  right: 3px;
+  bottom: 3px;
+  transform: scale(-1, -1);
+}
+.pcard-photo {
+  position: relative;
+}
+/* The arched window: round shoulders, a thin gold line just inside. */
+.pcard-arch {
+  border-radius: 46% 46% 3px 3px / 24% 24% 3px 3px;
+  box-shadow: 0 0 0 1px rgba(196, 162, 101, 0.8);
+}
+.pcard-arch::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: inherit;
+  border: 1px solid rgba(251, 244, 232, 0.75);
+  pointer-events: none;
+  z-index: 1;
+}
+.pcard-badge {
+  position: absolute;
+  left: 10px;
+  top: 12%;
+  z-index: 2;
+  padding: 5px 11px 4px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--ivory);
+  border: 1px solid rgba(234, 214, 168, 0.7);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.pcard-badge.is-sold {
+  background: var(--ink);
+}
+.pcard .heart-card {
+  top: 10%;
+  right: 6px;
+  z-index: 2;
+}
+.pcard-body {
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 14px 4px 0;
+}
+.pcard-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gold-deep);
+}
+.pcard-eyebrow::before,
+.pcard-eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, rgba(196, 162, 101, 0.9));
+}
+.pcard-eyebrow::after {
+  background: linear-gradient(to left, transparent, rgba(196, 162, 101, 0.9));
+}
+.pcard-eyebrow > span {
+  max-width: 80%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pcard-name {
+  margin-top: 4px;
+  font-family: var(--font-yatra), serif;
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.25;
+  color: var(--brand);
+  text-wrap: balance;
+}
+.pcard-meta {
+  font-size: 14px;
+  color: var(--muted);
+}
+.pcard-foot {
+  width: 100%;
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pcard-price {
+  font-family: var(--font-yatra), serif;
+  font-size: 23px;
+  line-height: 1;
+  color: var(--brand);
+  white-space: nowrap;
+}
+.pcard-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: var(--ivory);
+  border: 1px solid rgba(234, 214, 168, 0.55);
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+.pcard-cta:hover {
+  background: var(--maroon);
+}
+.pcard.is-sold .card-photo img {
+  filter: grayscale(0.35);
+}
+/* Narrow cards (two across on phones): price above a full-width button. */
+@container card (max-width: 250px) {
+  .pcard-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .pcard-price {
+    text-align: center;
+    font-size: 20px;
+  }
+  .pcard-cta-more {
+    display: none;
+  }
+  .pcard-name {
+    font-size: 17px;
+  }
+  .pcard-meta {
+    font-size: 12.5px;
+  }
+  .pcard-eyebrow-more {
+    display: none;
+  }
+  .pcard-eyebrow {
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+  }
+  .pcard-badge {
+    font-size: 9px;
+    padding: 4px 8px 3px;
+    left: 6px;
+  }
+}
+@media (max-width: 759px) {
+  .pcard {
+    padding: 9px 9px 12px;
+  }
+  .pcard-corner {
+    width: 24px;
+    height: 24px;
+  }
+}
+/* Phones: only the first part of the fabric line, so it stays on one line. */
+@container card (max-width: 250px) {
+  .pcard-meta-more {
+    display: none;
+  }
 }

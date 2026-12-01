@@ -1,8 +1,9 @@
 "use client";
 
-import { getImageProps } from "next/image";
-import { useRef, useState, type CSSProperties } from "react";
+import Image, { getImageProps } from "next/image";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useCart } from "@/components/cart";
+import { useScrollLock } from "@/lib/use-scroll-lock";
 import { WishlistButton } from "@/components/wishlist";
 import type { DetailTab } from "@/lib/product-details";
 import type { ImageLayout, Product, View } from "@/lib/store";
@@ -59,21 +60,30 @@ const galleryImage = (src: string) => getImageProps({ src, alt: "", width: 540, 
 /**
  * The photos sit side by side in a strip that scrolls one photo at a time:
  * swipe on a phone, arrows or the trackpad on a computer, or tap a thumbnail
- * or dot to jump to a photo.
+ * or dot to jump to a photo. Real photos open full screen when tapped or
+ * clicked, and zoom there; nothing zooms on hover.
  */
 export function Gallery({ p }: { p: Product }) {
-  const views: View[] = p.layout.views?.length ? p.layout.views : [["Full view", 0, 0, p.layout.iw, p.layout.ih]];
+  const photos = p.images;
+  const real = photos.length > 0;
+  const views: View[] = real
+    ? photos.map((_, i): View => [`Photo ${i + 1}`, 0, 0, 1, 1])
+    : p.layout.views?.length
+      ? p.layout.views
+      : [["Full view", 0, 0, p.layout.iw, p.layout.ih]];
   const [index, setIndex] = useState(0);
+  const [viewer, setViewer] = useState<number | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const current = views[index] ?? views[0];
-  const image = galleryImage(p.image);
+  const image = real ? "" : galleryImage(p.image);
   const many = views.length > 1;
+  const ar = real ? "3 / 4" : String(p.layout.ar);
 
-  const goTo = (i: number) => {
+  const goTo = (i: number, smooth = true) => {
     const el = track.current;
     if (!el) return;
     const next = Math.max(0, Math.min(views.length - 1, i));
-    el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+    el.scrollTo({ left: next * el.clientWidth, behavior: smooth ? "smooth" : "instant" });
   };
   // The photo in view decides which thumbnail and dot are lit.
   const onScroll = () => {
@@ -95,9 +105,15 @@ export function Gallery({ p }: { p: Product }) {
               aria-label={v[0]}
               onClick={() => goTo(i)}
               className={i === index ? "thumb is-on" : "thumb"}
-              style={{ aspectRatio: String(p.layout.ar) }}
+              style={{ aspectRatio: ar }}
             >
-              <span style={cropStyle(image, p.layout, v, { height: "100%" })} />
+              {real ? (
+                <span className="thumb-photo">
+                  <Image src={photos[i]} alt="" fill sizes="80px" style={{ objectFit: "cover" }} />
+                </span>
+              ) : (
+                <span style={cropStyle(image, p.layout, v, { height: "100%" })} />
+              )}
             </button>
           ))}
         </div>
@@ -116,14 +132,23 @@ export function Gallery({ p }: { p: Product }) {
         >
           {views.map((v, i) => (
             <div key={v[0]} className="gallery-slide" aria-hidden={i !== index}>
-              <div role="img" aria-label={`${p.name}: ${v[0]}`} style={cropStyle(image, p.layout, v)} />
+              {real ? (
+                <GalleryPhoto src={photos[i]} alt={`${p.name}, photo ${i + 1} of ${photos.length}`} priority={i === 0} onOpen={() => setViewer(i)} />
+              ) : (
+                <div role="img" aria-label={`${p.name}: ${v[0]}`} style={cropStyle(image, p.layout, v)} />
+              )}
             </div>
           ))}
         </div>
         <span className="badge-painted" style={{ left: 20, top: 20, fontSize: 11 }}>Hand-painted</span>
+        {real && (
+          <button type="button" className="gallery-expand" onClick={() => setViewer(index)} aria-label="View photos full screen">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+        )}
         {many && (
           <>
-            <span className="view-label">{current[0]}</span>
+            {!real && <span className="view-label">{current[0]}</span>}
             <button type="button" className="gallery-arrow is-prev" aria-label="Previous photo" onClick={() => goTo(index - 1)} disabled={index === 0}>
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </button>
@@ -138,6 +163,127 @@ export function Gallery({ p }: { p: Product }) {
           </>
         )}
       </div>
+      {viewer !== null && (
+        <PhotoViewer
+          photos={photos}
+          name={p.name}
+          start={viewer}
+          onClose={(last) => {
+            setViewer(null);
+            // Come back to the photo they ended on.
+            goTo(last, false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** A gallery photo. Tap or click opens it full screen, where it can be zoomed. */
+function GalleryPhoto({ src, alt, priority, onOpen }: { src: string; alt: string; priority: boolean; onOpen: () => void }) {
+  return (
+    <button type="button" className="zoom-frame" onClick={onOpen} aria-label={`${alt}. Open full screen`}>
+      <Image src={src} alt="" fill priority={priority} sizes="(max-width: 759px) 100vw, 50vw" quality={85} style={{ objectFit: "cover" }} />
+    </button>
+  );
+}
+
+/**
+ * Full-screen photos: swipe or arrow keys to move, tap to zoom in where you
+ * tapped and drag to look around, Esc or the cross to close.
+ */
+function PhotoViewer({ photos, name, start, onClose }: { photos: string[]; name: string; start: number; onClose: (last: number) => void }) {
+  const [i, setI] = useState(start);
+  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; zx: number; zy: number; moved: boolean } | null>(null);
+  const swipe = useRef<number | null>(null);
+  const closeBtn = useRef<HTMLButtonElement>(null);
+  useScrollLock(true);
+
+  const go = useCallback(
+    (d: number) => {
+      setZoom(null);
+      setI((n) => Math.max(0, Math.min(photos.length - 1, n + d)));
+    },
+    [photos.length],
+  );
+
+  useEffect(() => {
+    closeBtn.current?.focus();
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose(i);
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go, i, onClose]);
+
+  return (
+    <div className="viewer" role="dialog" aria-modal="true" aria-label={`${name}: photo ${i + 1} of ${photos.length}`}>
+      <div className="viewer-bar">
+        <span>{i + 1} / {photos.length}</span>
+        <button ref={closeBtn} type="button" className="viewer-close" onClick={() => onClose(i)} aria-label="Close">
+          <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+        </button>
+      </div>
+      <div
+        className={zoom ? "viewer-stage is-zoomed" : "viewer-stage"}
+        onPointerDown={(e) => {
+          if (zoom) drag.current = { x: e.clientX, y: e.clientY, zx: zoom.x, zy: zoom.y, moved: false };
+          else swipe.current = e.clientX;
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d || !zoom) return;
+          const r = e.currentTarget.getBoundingClientRect();
+          // Dragging moves the photo with the finger, so the zoom point goes the other way.
+          const nx = Math.max(0, Math.min(100, d.zx - ((e.clientX - d.x) / r.width) * 100));
+          const ny = Math.max(0, Math.min(100, d.zy - ((e.clientY - d.y) / r.height) * 100));
+          if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 6) d.moved = true;
+          setZoom({ x: nx, y: ny });
+        }}
+        onPointerUp={(e) => {
+          const d = drag.current;
+          drag.current = null;
+          if (zoom) {
+            if (!d?.moved) setZoom(null);
+            return;
+          }
+          const from = swipe.current;
+          swipe.current = null;
+          if (from !== null && Math.abs(e.clientX - from) > 50) {
+            go(e.clientX < from ? 1 : -1);
+            return;
+          }
+          const r = e.currentTarget.getBoundingClientRect();
+          setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 });
+        }}
+      >
+        <Image
+          key={photos[i]}
+          src={photos[i]}
+          alt={`${name}, photo ${i + 1} of ${photos.length}`}
+          fill
+          // The original file: zooming in shows every brushstroke.
+          unoptimized
+          draggable={false}
+          style={{ objectFit: "contain", transformOrigin: zoom ? `${zoom.x}% ${zoom.y}%` : "50% 50%" }}
+        />
+      </div>
+      <p className="viewer-hint">{zoom ? "Drag to look around · tap to zoom out" : "Tap to zoom · swipe for more"}</p>
+      {photos.length > 1 && (
+        <>
+          <button type="button" className="gallery-arrow is-prev viewer-arrow" aria-label="Previous photo" onClick={() => go(-1)} disabled={i === 0}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+          <button type="button" className="gallery-arrow is-next viewer-arrow" aria-label="Next photo" onClick={() => go(1)} disabled={i === photos.length - 1}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
+        </>
+      )}
     </div>
   );
 }

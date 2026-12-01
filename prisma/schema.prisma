@@ -46,6 +46,9 @@ model Product {
   options     String[]
 
   image String
+  /// Real product photos, in gallery order (the first is the card photo).
+  /// When set, they replace the crops of `image` below.
+  images String[] @default([])
   /// Crop rectangles for the gallery views and card framing, copied from
   /// Design/sarees.js (iw, ih, ar, cardW, cardPos, views).
   imageLayout Json?

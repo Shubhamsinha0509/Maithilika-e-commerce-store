@@ -59,6 +59,8 @@ async function ProductContent({ params }: PageProps<"/product/[id]">) {
           <dl className="facts">
             <div><dt>Motif</dt><dd>{p.motif} {p.motifHi && <span className="display" style={{ fontWeight: 400, color: "var(--maroon)" }}>{p.motifHi}</span>}</dd></div>
             <div><dt>Style</dt><dd>{p.style}</dd></div>
+            {p.images.length > 0 && p.colour && <div><dt>Colour</dt><dd>{p.colour}</dd></div>}
+            {p.images.length > 0 && p.fabric && <div><dt>Fabric</dt><dd>{p.fabric}</dd></div>}
             {p.paintedDays && <div><dt>Painted over</dt><dd>{p.paintedDays} days</dd></div>}
           </dl>
 

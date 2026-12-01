@@ -20,7 +20,7 @@ const EMPTY_DRAFT: Draft = {};
 // The saree photo has detail shots on its right, so its crop keeps only the main
 // picture (the left 60%). The painting's crop centres the sun.
 const TYPE_PHOTOS: Record<OrderType, { src: string; width: number; height: number; cropWidth: string; left: string; position: string }> = {
-  Saree: { src: "/images/sarees/saree-3.jpg", width: 1145, height: 1374, cropWidth: "166%", left: "0", position: "0 4%" },
+  Saree: { src: "/images/sarees/lilac-maiden-medallion-saree/1.jpg", width: 1080, height: 1440, cropWidth: "100%", left: "0", position: "50% 35%" },
   Painting: { src: "/images/paintings/painting-3.jpg", width: 540, height: 450, cropWidth: "135%", left: "-17.5%", position: "50% 50%" },
 };
 

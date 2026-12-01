@@ -19,7 +19,10 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createClient(): PrismaClient {
-  const adapter = new PrismaPg({ connectionString: serverEnv().DATABASE_URL });
+  // DATABASE_SCHEMA lets a local draft read its own copy of the tables
+  // (e.g. "preview") instead of the live ones. Never set it on Vercel.
+  const schema = process.env.DATABASE_SCHEMA;
+  const adapter = new PrismaPg({ connectionString: serverEnv().DATABASE_URL }, schema ? { schema } : undefined);
   return new PrismaClient({ adapter });
 }
 

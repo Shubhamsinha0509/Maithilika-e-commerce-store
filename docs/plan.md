@@ -64,7 +64,7 @@ threshold) are constants in code, not tables.
 `/admin`, protected by one password (`ADMIN_PASSWORD` in `.env`). The owner can:
 
 - see and search orders, update status, add a tracking link and note
-- edit a product's price, availability and visibility
+- edit a product's price, fabric, availability and visibility
 - add a new product with a photo *(after launch if time is short; until
   then, products are added to `scripts/seed.mjs`)*
 

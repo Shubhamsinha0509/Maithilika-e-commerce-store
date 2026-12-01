@@ -79,6 +79,13 @@ export async function markRequestContacted(form: FormData) {
 const productUpdate = z.object({
   id: z.string().min(1).max(100),
   price: z.coerce.number().int("Price must be a whole number of rupees").min(1).max(10_000_000),
+  // Free text, e.g. "Tussar silk". Empty clears it; the shop then says "Hand-painted".
+  fabric: z
+    .string()
+    .trim()
+    .max(60, "Fabric must be 60 characters or fewer")
+    .regex(/^[\p{L}\p{N} &,.'()/-]*$/u, "Fabric can only use letters, numbers and simple punctuation")
+    .transform((v) => v.replace(/\s+/g, " ") || null),
   sold: z.literal("on").optional(),
   hidden: z.literal("on").optional(),
 });
@@ -87,14 +94,14 @@ export async function updateProduct(form: FormData): Promise<void> {
   await requireAdmin();
   const parsed = productUpdate.safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect(`/admin/products?error=${encodeURIComponent(parsed.error.issues[0].message)}`);
-  const { id, price, sold, hidden } = parsed.data;
+  const { id, price, fabric, sold, hidden } = parsed.data;
 
   const product = await prisma.product.findUnique({ where: { id } });
   if (!product) redirect("/admin/products");
   await prisma.product.update({
     where: { id },
     // Made-to-order pieces never sell out, so "sold" doesn't apply to them.
-    data: { price, hidden: hidden === "on", sold: product.madeToOrder ? false : sold === "on" },
+    data: { price, fabric, hidden: hidden === "on", sold: product.madeToOrder ? false : sold === "on" },
   });
   updateTag("products");
   redirect(`/admin/products?saved=${encodeURIComponent(id)}#${encodeURIComponent(id)}`);

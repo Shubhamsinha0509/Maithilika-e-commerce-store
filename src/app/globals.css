@@ -3063,6 +3063,9 @@ body:has(.hero-photo:not([style*="none"])) .site-header:has(.mega) .header-bar {
   height: 38px;
   padding: 0 10px;
 }
+.admin-fabric {
+  width: 160px;
+}
 .admin-textarea {
   padding: 10px 12px;
   font-family: inherit;

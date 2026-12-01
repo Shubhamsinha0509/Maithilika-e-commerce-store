@@ -25,20 +25,27 @@ async function Products({ query }: { query: PageProps<"/admin/products">["search
   const params = await query;
   // Every product, including hidden ones, which the shop leaves out.
   const products = await prisma.product.findMany({ orderBy: [{ section: "asc" }, { position: "asc" }] });
+  // Suggestions for the fabric box: every fabric already in use, plus the two the shop paints most.
+  const fabrics = [...new Set(["Silk", "Cotton", ...products.map((p) => p.fabric).filter((f): f is string => !!f)])].sort();
 
   return (
     <>
       <AdminNav current="products" />
       <p className="field-help" style={{ maxWidth: "70ch" }}>
-        Change a price, mark a one-of-a-kind piece sold or available, or hide a piece from the shop, then press Save on that row.
+        Change a price or fabric, mark a one-of-a-kind piece sold or available, or hide a piece from the shop, then press Save on
+        that row.
         Paid orders mark pieces sold automatically. Made-to-order pieces never sell out.
       </p>
       {typeof params.error === "string" && <p role="alert" className="checkout-message">{params.error}</p>}
 
+      <datalist id="fabric-options">
+        {fabrics.map((f) => <option key={f} value={f} />)}
+      </datalist>
+
       <div className="admin-table-wrap">
         <table className="admin-table">
           <thead>
-            <tr><th>Piece</th><th>Section</th><th>Price (₹)</th><th>Sold</th><th>Hidden</th><th /></tr>
+            <tr><th>Piece</th><th>Section</th><th>Price (₹)</th><th>Fabric</th><th>Sold</th><th>Hidden</th><th /></tr>
           </thead>
           <tbody>
             {products.map((p) => {
@@ -61,6 +68,18 @@ async function Products({ query }: { query: PageProps<"/admin/products">["search
                   <td>{sectionByKey(p.section)?.label}</td>
                   <td>
                     <input form={formId} name="price" type="number" min={1} step={1} defaultValue={p.price} className="admin-price" aria-label={`Price of ${p.name}`} />
+                  </td>
+                  <td>
+                    <input
+                      form={formId}
+                      name="fabric"
+                      list="fabric-options"
+                      defaultValue={p.fabric ?? ""}
+                      maxLength={60}
+                      placeholder="e.g. Tussar silk"
+                      className="admin-price admin-fabric"
+                      aria-label={`Fabric of ${p.name}`}
+                    />
                   </td>
                   <td>
                     {p.madeToOrder ? (
